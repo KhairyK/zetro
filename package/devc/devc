@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+
+import { watch as chokidarWatch } from "chokidar";
+import {
+  collectEntries,
+  createDevClientScript,
+  createHttpServer,
+  listen,
+  loadCompilerConfig,
+  maybeLint,
+  bundle,
+  sha1,
+  remember,
+  hasRemembered
+} from "../_shared/tooling.js";
+
+const cwd = process.cwd();
+
+async function main() {
+  const config = await loadCompilerConfig(cwd, {
+    name: "devc",
+    mode: "development",
+    entry: "src/**/*.{js,jsx,ts,tsx}",
+    ignore: ["node_modules/**", "dist/**", "output/**"],
+    outDir: "output",
+    serveDir: "output",
+    port: 3000,
+    jsxImportSource: "../src",
+    target: "es2020",
+    sourcemap: true,
+    minify: false,
+    watch: true,
+    spa: true,
+    cache: "normal",
+    hmr: "normal",
+    optimize: "normal",
+    strictLint: true,
+    lintFix: false,
+    configFiles: [],
+    rollupPlugins: [],
+    esbuildPlugins: [],
+    define: {}
+  });
+
+  const entries = collectEntries(cwd, config.entry, config.ignore);
+  if (!entries.length) throw new Error("No entry files found for DevC.");
+
+  fs.mkdirSync(path.resolve(cwd, config.outDir), { recursive: true });
+
+  const hmrClients = new Set();
+
+  const clientScript = createDevClientScript(config.hmr || "normal");
+  const serverRoot = path.resolve(cwd, config.serveDir);
+
+  const server = createHttpServer(serverRoot, {
+    spa: config.spa,
+    clientScript,
+    onRequest(req, res) {
+      const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+
+      if (urlPath === "/__devc_hmr") {
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no"
+        });
+        res.write("retry: 1000\n\n");
+        hmrClients.add(res);
+
+        req.on("close", () => {
+          hmrClients.delete(res);
+        });
+
+        return true;
+      }
+
+      return false;
+    }
+  });
+
+  await listen(server, config.port);
+  console.log(`DEVC: http://localhost:${config.port}`);
+
+  const buildOnce = async (reason = "initial") => {
+    if (config.strictLint) {
+      const lint = await maybeLint(config, entries);
+      if (!lint.ok) {
+        if (lint.formatted) process.stderr.write(lint.formatted);
+        throw new Error("Zeninth rejected the build.");
+      }
+    }
+
+    const fingerprint = sha1([
+      ...entries.map((file) => fs.readFileSync(file, "utf8")),
+      JSON.stringify({
+        mode: config.mode,
+        minify: config.minify,
+        optimize: config.optimize,
+        jsxImportSource: config.jsxImportSource,
+        target: config.target
+      })
+    ].join("\n"));
+
+    if (config.cache !== "none" && hasRemembered("devc:" + fingerprint)) {
+      console.log(`DEVC cache hit (${reason}).`);
+      return;
+    }
+
+    await bundle(config, entries);
+    remember("devc:" + fingerprint, String(Date.now()));
+    console.log(`DEVC built (${reason}).`);
+
+    for (const res of hmrClients) {
+      try {
+        res.write(`event: reload\ndata: ${JSON.stringify({ reason, mode: config.hmr })}\n\n`);
+      } catch {
+        hmrClients.delete(res);
+      }
+    }
+  };
+
+  await buildOnce("initial");
+
+  if (!config.watch) return;
+
+  const watchTargets = [
+    ...(Array.isArray(config.entry) ? config.entry : [config.entry]),
+    ...config.configFiles
+  ];
+
+  const watcher = chokidarWatch(watchTargets, {
+    ignored: config.ignore,
+    ignoreInitial: true,
+    awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 }
+  });
+
+  let rebuildLock = Promise.resolve();
+  const rebuild = (reason) => {
+    rebuildLock = rebuildLock.then(() => buildOnce(reason)).catch((err) => {
+      console.error(err);
+    });
+    return rebuildLock;
+  };
+
+  watcher.on("all", (_event, file) => {
+    console.log(`DEVC changed: ${path.relative(cwd, file)}`);
+    void rebuild("file-change");
+  });
+
+  const shutdown = async () => {
+    try {
+      await watcher.close();
+    } catch {}
+    try {
+      server.close();
+    } catch {}
+    process.exit(0);
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

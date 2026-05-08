@@ -8,7 +8,8 @@
     "jsx-runtime",
     "react",
     "angular",
-    "vue"
+    "vue",
+    "esbuild"
   ],
   "homepage": "https://github.com/KhairyK/zetro#readme",
   "bugs": {
@@ -25,18 +26,31 @@
   "scripts": {
     "test": "chmod +x Testfile && ./Testfile",
     "build": "npx rollup -c rollup.config.js",
-    "lint": "npx eslint . --ext .js,.jsx",
-    "dev": "dev-i",
-    "notice": "noticg"
+    "lint": "npx eslint .",
+    "dev": "npx dev-i",
+    "notice": "npx noticg"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@rollup/plugin-node-resolve": "^16.0.3",
-    "@zetro/internal-devc": "^0.1.0",
+    "@zetro/internal-devc": "^0.2.0",
+    "chokidar": "^5.0.0",
     "eslint": "^10.3.0",
-    "noticg": "0.1.0"
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.6.0",
+    "noticg": "^0.2.0",
+    "prettier": "^3.8.3"
   },
   "funding": {
     "type": "patreon",
     "url": "https://www.patreon.com/Khairy47"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/zetro.esm.js"
+    },
+    "./jsx-runtime": {
+      "import": "./dist/jsx-runtime.js"
+    }
   }
 }

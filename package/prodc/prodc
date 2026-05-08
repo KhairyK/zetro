@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+
+import {
+  collectEntries,
+  loadCompilerConfig,
+  maybeLint,
+  bundle,
+  sha1,
+  remember,
+  hasRemembered
+} from "../_shared/tooling.js";
+
+const cwd = process.cwd();
+
+async function main() {
+  const config = await loadCompilerConfig(cwd, {
+    name: "prodc",
+    mode: "production",
+    entry: "src/**/*.{js,jsx,ts,tsx}",
+    ignore: ["node_modules/**", "dist/**", "output/**"],
+    outDir: "dist",
+    serveDir: "dist",
+    port: 3000,
+    jsxImportSource: "../src",
+    target: "es2020",
+    sourcemap: false,
+    minify: true,
+    watch: false,
+    spa: false,
+    cache: "aggressive",
+    hmr: false,
+    optimize: "aggressive",
+    strictLint: true,
+    lintFix: false,
+    configFiles: [],
+    rollupPlugins: [],
+    esbuildPlugins: [],
+    define: {}
+  });
+
+  const entries = collectEntries(cwd, config.entry, config.ignore);
+  if (!entries.length) throw new Error("No entry files found for ProdC.");
+
+  fs.mkdirSync(path.resolve(cwd, config.outDir), { recursive: true });
+
+  if (config.strictLint) {
+    const lint = await maybeLint(config, entries);
+    if (!lint.ok) {
+      process.stderr.write(lint.formatted);
+      throw new Error("Zeninth rejected the production build.");
+    }
+  }
+
+  const fingerprint = sha1([
+    ...entries.map((file) => fs.readFileSync(file, "utf8")),
+    JSON.stringify({
+      mode: config.mode,
+      minify: config.minify,
+      optimize: config.optimize,
+      jsxImportSource: config.jsxImportSource,
+      target: config.target
+    })
+  ].join("\n"));
+
+  if (config.cache === "aggressive" && hasRemembered("prodc:" + fingerprint)) {
+    console.log("PRODC cache hit.");
+    return;
+  }
+
+  await bundle(config, entries);
+  remember("prodc:" + fingerprint, String(Date.now()));
+  console.log("PRODC build complete.");
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

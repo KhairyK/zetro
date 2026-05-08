@@ -5,7 +5,7 @@
   * It provides a simple and efficient way to create interactive web applications.
   * For more information, visit https://kyrt.my.id/l/ZetroDocs
 */
-const g = { currentInstance: null, hookIndex: 0, frameStack: [] };
+const g = { currentInstance: null, hookIndex: 0, instanceStack: [], frameStack: [] };
 function he(e) {
   g.frameStack.push({ instance: g.currentInstance, hookIndex: g.hookIndex }), g.currentInstance = e, g.hookIndex = 0;
 }
@@ -42,6 +42,15 @@ function ee(e, n) {
   for (let t = 0; t < e.length; t++) if (!Object.is(e[t], n[t])) return true;
   return false;
 }
+function en(e, n = null) {
+  return !e || typeof e != "object" ? n : e.key ?? n;
+}
+function nn(e) {
+  return e && e.type === A;
+}
+function tn(e) {
+  return e && e.type === T;
+}
 const q = /* @__PURE__ */ new Set(), J = /* @__PURE__ */ new Set();
 let D = false, F = false;
 const on = typeof globalThis.requestAnimationFrame == "function" ? globalThis.requestAnimationFrame.bind(globalThis) : (e) => setTimeout(() => e(Date.now()), 0), rn = typeof globalThis.queueMicrotask == "function" ? globalThis.queueMicrotask.bind(globalThis) : (e) => Promise.resolve().then(e);
@@ -66,6 +75,12 @@ function me(e) {
 function be(e) {
   J.add(e), ge();
 }
+function sn() {
+  D = false, F = false, H(q, (e) => e()), H(J, (e) => e());
+}
+function un() {
+  return q.size > 0 || J.size > 0 || D || F;
+}
 const ne = /* @__PURE__ */ new Set(), cn = typeof globalThis.window < "u", ve = "__ZETRO_DEVTOOLS_EVENT__";
 function te() {
   if (!globalThis.__ZETRO_DEVTOOLS__) {
@@ -84,6 +99,9 @@ function te() {
 }
 function P(e, n) {
   te().emit(e, n);
+}
+function an(e) {
+  return te().subscribe(e);
 }
 function x(e) {
   const n = Z(e);
@@ -138,6 +156,9 @@ function fn(e, n = {}, t = {}) {
 }
 function $(e) {
   return e = x(e), e ? e.type === A ? e.el : e.type === T ? e.start : (e.type, e.el) : null;
+}
+function Se(e) {
+  return e = x(e), e ? e.type === A ? e.el : e.type === T ? e.end : typeof e.type == "function" ? Se(e.instance?.subTree || e.el) : e.el : null;
 }
 function Te(e, n) {
   return e = x(e), !e || n == null ? true : e.type === A || typeof e.type == "string" ? e.el?.nextSibling === n : typeof e.type == "function" ? Te(e.instance?.subTree || e, n) : e.type === T ? e.end?.nextSibling === n : e.el?.nextSibling === n;
@@ -634,7 +655,81 @@ function Ne() {
     return w.init(), l;
   }, []), { t: w.t, locale: n, ready: o, setLocale: w.setLocale, loadLocale: w.loadLocale, preload: w.preload, setMessages: w.setMessages, detectBrowserLocale: w.detectBrowserLocale };
 }
-const B = (e, n, t) => ({ type: e, props: n || {}, key: t ?? null, el: null, instance: null }), De = B, U = { Fragment: T, createVNode: B, h: De, jsx: B, jsxs: B, render: le, renderNewPage: Ee, useState: V, useEffect: ie, useMemo: Ce, useRef: Oe, useI18n: Ne }, xn = U.jsx, An = U.jsxs;
+function Ln() {
+  g.hookIndex = 0;
+}
+const B = (e, n, t) => ({ type: e, props: n || {}, key: t ?? null, el: null, instance: null }), De = B, U = { Fragment: T, createVNode: B, h: De, jsx: B, jsxs: B, render: le, renderNewPage: Ee, useState: V, useEffect: ie, useMemo: Ce, useRef: Oe, useI18n: Ne }, xn = U.jsx, An = U.jsxs, O = (e) => typeof e == "function";
+function ce(e) {
+  if (!e) return null;
+  if (O(e)) {
+    const n = e();
+    return n && typeof n == "object" ? n : null;
+  }
+  return typeof e == "object" ? e : null;
+}
+function K(e = []) {
+  return e.flatMap((n) => {
+    const t = ce(n);
+    return t ? [t] : [];
+  });
+}
+function C(...e) {
+  return K(e.flat());
+}
+function Fe(e = {}) {
+  return { name: "zetro-compiler", mode: "development", jsxRuntime: "automatic", jsxImportSource: "zetro", sourcemap: true, minify: false, treeShaking: true, react: false, reactRefresh: false, rollupPlugins: [], esbuildPlugins: [], define: {}, ...e };
+}
+function N(e = {}) {
+  const n = Fe(e), t = K(n.rollupPlugins), o = K(n.esbuildPlugins);
+  return { ...n, rollupPlugins: t, esbuildPlugins: o };
+}
+function Pn(e = {}) {
+  const n = N(e);
+  return { ...n, rollupPlugins: C(n.rollupPlugins, n.react && n.reactPlugin, n.reactRefresh && n.reactRefreshPlugin) };
+}
+function En(...e) {
+  return C(...e);
+}
+function Rn(...e) {
+  return C(...e);
+}
+function Ve(e = {}) {
+  const n = N(e);
+  return { input: n.input ?? "src/index.js", treeshake: n.treeShaking, plugins: C(n.rollupPlugins, n.plugins, n.react && n.reactPlugin, n.reactRefresh && n.reactRefreshPlugin) };
+}
+function Be(e = {}) {
+  const n = N(e);
+  return { file: n.file ?? "dist/zetro.esm.js", format: n.format ?? "esm", sourcemap: n.sourcemap, exports: "named" };
+}
+function Ue(e = {}) {
+  const n = N(e);
+  return { jsx: n.jsxRuntime, jsxImportSource: n.jsxImportSource, minify: n.minify, sourcemap: n.sourcemap, treeShaking: n.treeShaking, define: n.define, plugins: C(n.esbuildPlugins, n.esbuildPlugin) };
+}
+function ae(e, n) {
+  const t = ce(n);
+  return t && e.push(t), e;
+}
+function ze() {
+  const e = [], n = [];
+  return { rollupPlugins: e, esbuildPlugins: n, useRollup(t) {
+    return ae(e, t);
+  }, useEsbuild(t) {
+    return ae(n, t);
+  }, getRollupPlugins() {
+    return [...e];
+  }, getEsbuildPlugins() {
+    return [...n];
+  } };
+}
+function _n(e) {
+  return !!(e && typeof e == "object" && (O(e.transform) || O(e.resolveId) || O(e.load) || O(e.setup) || O(e.name)));
+}
+function jn(e = {}) {
+  const n = N(e), t = ze();
+  for (const o of n.rollupPlugins) t.useRollup(o);
+  for (const o of n.esbuildPlugins) t.useEsbuild(o);
+  return { ...n, registry: t, rollup: { input: Ve(n), output: Be(n) }, esbuild: Ue(n) };
+}
 
 function Button({ text }) {
   return /* @__PURE__ */ xn("button", { className: "bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded", children: text });
@@ -651,7 +746,13 @@ function Card({ title, description }) {
 function App() {
   return /* @__PURE__ */ An("div", { className: "container mx-auto p-4", children: [
     /* @__PURE__ */ xn("h1", { className: "text-3xl font-bold mb-4", children: "Zetro Example" }),
-    /* @__PURE__ */ xn(Card, { title: "Card Title", description: "This is a description of the card." })
+    /* @__PURE__ */ xn(
+      Card,
+      {
+        title: "Card Title",
+        description: "This is a description of the card."
+      }
+    )
   ] });
 }
 U.render(/* @__PURE__ */ xn(App, {}), document.getElementById("app"));

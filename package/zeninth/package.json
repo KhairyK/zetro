@@ -1,0 +1,27 @@
+{
+  "name": "@zetro/zeninth",
+  "version": "0.1.0",
+  "description": "Zetro Centric Linter (Zeninth)",
+  "homepage": "https://github.com/KhairyK/zetro#readme",
+  "bugs": {
+    "url": "https://github.com/KhairyK/zetro/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhairyK/zetro.git"
+  },
+  "license": "Apache-2.0",
+  "author": "Sholehuddin Khairy",
+  "type": "module",
+  "main": "zeninth",
+  "bin": {
+    "zeninth": "./zeninth"
+  },
+  "dependencies": {
+    "eslint": "^10.3.0",
+    "eslint-config-prettier": "^10.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

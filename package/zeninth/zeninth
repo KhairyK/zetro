@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { ESLint } from "eslint";
+import { collectLintFiles, parseArgs } from "./lib.js";
+import zeninthConfig from "./eslint.config.js";
+
+async function main() {
+  const args = parseArgs(process.argv);
+  const files = await collectLintFiles(args.paths, args.cwd);
+
+  if (files.length === 0) {
+    console.error("Zeninth found no lintable files.");
+    process.exitCode = 1;
+    return;
+  }
+
+  const eslint = new ESLint({
+    cwd: args.cwd,
+    fix: args.fix,
+    overrideConfigFile: true,
+    overrideConfig: zeninthConfig
+  });
+
+  const results = await eslint.lintFiles(files);
+  if (args.fix) {
+    await ESLint.outputFixes(results);
+  }
+
+  const formatter = await eslint.loadFormatter(args.formatter);
+  const output = await formatter.format(results);
+  if (output) {
+    process.stdout.write(output.endsWith("\n") ? output : `${output}\n`);
+  }
+
+  const errorCount = results.reduce((sum, item) => sum + (item.errorCount ?? 0), 0);
+  const warningCount = results.reduce((sum, item) => sum + (item.warningCount ?? 0), 0);
+
+  if (errorCount > 0) {
+    process.exitCode = 1;
+    return;
+  }
+
+  if (warningCount > 0) {
+    console.log(`Zeninth: clean with ${warningCount} warning${warningCount === 1 ? "" : "s"}.`);
+    return;
+  }
+
+  console.log("Zeninth: clean.");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

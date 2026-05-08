@@ -1,0 +1,21 @@
+{
+  "name": "@zetro/devc",
+  "version": "0.2.0",
+  "description": "Zetro DevC compiler",
+  "type": "module",
+  "main": "./devc",
+  "bin": {
+    "devc": "./devc"
+  },
+  "license": "Apache-2.0",
+  "author": "Sholehuddin Khairy (KhairyK)",
+  "dependencies": {
+    "rollup": "^4.60.2",
+    "rollup-plugin-esbuild": "^6.2.1",
+    "esbuild": "^0.28.0",
+    "glob": "^13.0.6",
+    "chokidar": "^4.0.3",
+    "eslint": "^10.3.0",
+    "prettier": "^3.5.3"
+  }
+}
