@@ -1,0 +1,42 @@
+{
+  "name": "zetro",
+  "version": "0.1.0",
+  "description": "Zetro - Powerful JSX Runtime",
+  "keywords": [
+    "zetro",
+    "jsx",
+    "jsx-runtime",
+    "react",
+    "angular",
+    "vue"
+  ],
+  "homepage": "https://github.com/KhairyK/zetro#readme",
+  "bugs": {
+    "url": "https://github.com/KhairyK/zetro/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhairyK/zetro.git"
+  },
+  "license": "Apache-2.0",
+  "author": "OpenDN Foundation",
+  "type": "module",
+  "main": "dist/zetro.esm.js",
+  "scripts": {
+    "test": "chmod +x Testfile && ./Testfile",
+    "build": "npx rollup -c rollup.config.js",
+    "lint": "npx eslint . --ext .js,.jsx",
+    "dev": "dev-i",
+    "notice": "noticg"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@zetro/internal-devc": "^0.1.0",
+    "eslint": "^10.3.0",
+    "noticg": "0.1.0"
+  },
+  "funding": {
+    "type": "patreon",
+    "url": "https://www.patreon.com/Khairy47"
+  }
+}

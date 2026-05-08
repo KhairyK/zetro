@@ -1,0 +1,13 @@
+package/
+package-lock.json
+tests/
+node_modules/
+.git/
+.gitignore
+Testfile
+src/
+examples/
+internal.config.ts
+internal.config.js
+rollup.config.js
+output/

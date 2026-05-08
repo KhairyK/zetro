@@ -1,0 +1,26 @@
+{
+  "name": "noticg",
+  "version": "0.1.0",
+  "description": "NOTICG - A Notice License Generator",
+  "keywords": [
+    "notice-gen",
+    "notice-file",
+    "license",
+    "licensor"
+  ],
+  "homepage": "https://github.com/KhairyK/zetro#readme",
+  "bugs": {
+    "url": "https://github.com/KhairyK/zetro/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhairyK/zetro.git"
+  },
+  "license": "Apache-2.0",
+  "author": "Sholehuddin Khairy (KhairyK)",
+  "type": "module",
+  "main": "notice-gen",
+  "bin": {
+    "noticg": "./notice-gen"
+  }
+}

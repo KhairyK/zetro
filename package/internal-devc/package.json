@@ -1,0 +1,29 @@
+{
+  "name": "@zetro/internal-devc",
+  "version": "0.1.0",
+  "description": "INTERNAL ZETRO DEVELOPEMNT COMPILER",
+  "homepage": "https://github.com/KhairyK/zetro#readme",
+  "bugs": {
+    "url": "https://github.com/KhairyK/zetro/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhairyK/zetro.git"
+  },
+  "license": "Apache-2.0",
+  "author": "Sholehuddin Khairy",
+  "type": "module",
+  "main": "devc",
+  "bin": {
+    "devc-i": "./devc"
+  },
+  "dependencies": {
+    "rollup": "^4.60.2",
+    "rollup-plugin-esbuild": "^6.2.1",
+    "esbuild": "^0.28.0",
+    "glob": "^13.0.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

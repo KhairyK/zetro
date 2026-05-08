@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+echo "Running Tests..."
+sleep 2
+echo "Checking The Information..."
+sleep 2
+node tests/.test.js
+sleep 2
+echo "Running Test Suite..."
+node tests/zetro.test.mjs
